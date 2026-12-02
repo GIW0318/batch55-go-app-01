@@ -27,3 +27,14 @@ go test ./... 15 个用例须全绿，测试不改跳；并发失效与恢复补
 ```bash
 go test ./... -count=1
 ```
+
+## 实现交付与审计说明
+
+- 完整实现：`org_management_chain_snapshot.go`（管理边三态、提交时三级链冻结、快照内串行降级、兜底、撤回、快照恢复、并发安全）。
+- 链快照逐单说明（提交时链 / 失效节点 / 降级后节点 / 兜底结果）：`docs/chain_snapshot_audit.md`。
+- 逐单审计重建程序：`cmd/audit/main.go`，报告输出 `artifacts/chain_snapshot_audit_report.txt`。
+- 并发失效与恢复补跑用例：`tests/supplement_concurrency_test.go`（8 个新增用例，给定 15 用例未改动）。
+- 一键复跑（格式检查 + `go vet` + 全部测试 + `-race` + 审计重建）：`bash scripts/verify.sh`。
+- 最近验证：`go test ./... -count=1` 共 23 个用例全绿（给定 15 + 补跑 8）；`go test ./... -count=1 -race` 无竞争；日志见 `artifacts/test_run_verbose.txt`、`artifacts/test_run_race.txt`。
+
+> 若本机默认 Go 构建缓存目录只读，先 `export GOCACHE=/tmp/gocache-uid64673 GOPATH=/tmp/gopath-uid64673` 再运行测试。
