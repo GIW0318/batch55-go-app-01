@@ -33,3 +33,24 @@
 cd batch55-go-app-integration-05
 go test ./... -count=1
 ```
+
+## 对账口径表
+
+`PackBalance(packID)` 按包返回以下列，可直接作为逐包对账明细：
+
+| 列 | 字段 | 口径 |
+| --- | --- | --- |
+| 包号 | `PackID` | 唯一配额包编号 |
+| 调用方 | `ClientID` | 包归属调用方 |
+| 单元数 | `Units` | 入账总额度 |
+| 已用量 | `Used` | 已结算的实际扣减 |
+| 预占量 | `Reserved` | 尚未结算或释放的持有量 |
+| 可用量 | `Available` | 生效且未到期时的 `Units - Used - Reserved`；过期包为 0 |
+| 作废量 | `Voided` | 过期包中未使用且未预占的额度；预占释放后转入作废量 |
+| 到期时刻 | `ExpiresAt` | 包的独立到期列 |
+| 状态 | `Status` | `active`、`exhausted` 或 `expired` |
+
+核对结论：
+
+- 预占超时：`ReapTimedOut(at)` 只回收 `ExpiresAt <= at` 的未结算预占；额度回到原包，过期包的回包额度进入作废量，且只保留一条 `released` 流水。
+- 跨包顺序：预占、超额结算和跨包扣减都按 `ExpiresAt` 升序取量，到期相同时按包号稳定排序；先耗尽最早到期包，避免临期额度被后续包“遮挡”而浪费。
