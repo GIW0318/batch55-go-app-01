@@ -54,3 +54,39 @@ go test ./...
 ```
 
 只使用 Go 标准库，`go build ./...`、`go vet ./...`、`gofmt -l .` 均须干净。
+
+## 状态与审计速查
+
+### 单据状态表
+
+| 单据 | 合法迁移 | 约束 |
+| --- | --- | --- |
+| 父单 | `draft -> notifying` | `Notify` 只允许草稿，开启第 1 轮统一窗口 |
+| 父单 | `notifying -> effective/frozen` | 未拆分时整单结算；有未解除异议则冻结 |
+| 父单 | `notifying/pending_close -> pending_close` | 显式拆出子单；父单自身不生效 |
+| 父单 | `pending_close -> closed` | 仅存续子单全部为 `effective/frozen` 后关闭 |
+| 子单 | `notifying -> effective/frozen` | 独立窗口、独立结算；冻结不影响已关闭父单 |
+| 子单 | `frozen -> notifying` | 提交匹配方案记录解除，轮次加一并重新开窗 |
+| 子单 | `notifying -> withdrawn` | 只在结算前可撤回；撤回后父单关闭不再统计该子单 |
+
+### 异议与方案记录
+
+- 异议记录包含异议号、单据号、客户、原因、状态、提出时间与解除时间；状态为 `raised` 或 `released`。
+- 同一单据同一客户只保留一条异议；异议只在当前窗口内可提出。
+- 方案记录必须匹配同一单据、同一客户，并包含非空方案与批准人；记录随快照保存。
+- 冻结单据只有在全部未解除异议处理完后，重新结算才不会再次冻结。
+
+### 窗口结算时间线
+
+1. `Notify` 在业务时钟 `t0` 开窗，截止为 `t0 + ObjectionWindow`。
+2. `t < 截止时刻` 时 `SettleWindow` 返回 `ErrWindowOpen`；`t >= 截止时刻` 才允许结算。
+3. 窗口内存在 `raised` 异议时整单冻结；否则整单生效并记录 `EffectiveAt = t`。
+4. 冻结客户在 `t` 解除后，窗口轮次加一，新截止时刻为 `t + ObjectionWindow`。
+
+### 本地复跑
+
+```bash
+GOCACHE=/tmp/go-build go test ./...
+GOCACHE=/tmp/go-build go test -race ./...
+GOCACHE=/tmp/go-build go vet ./...
+```
