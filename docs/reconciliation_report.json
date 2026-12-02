@@ -1,0 +1,185 @@
+{
+  "before_restart": {
+    "phase": "before_restart",
+    "generated_at_utc": "2026-12-02T19:24:04.087428031Z",
+    "ticket_id": "T-RECON-01",
+    "team": "team-tier2-incident",
+    "state": "breached",
+    "observed_at_utc": "2026-12-02T12:00:00Z",
+    "elapsed_business_minutes": 840,
+    "target_business_minutes": 840,
+    "deadline_utc": "2026-12-02T12:00:00Z",
+    "pause_quota_limit_minutes": 180,
+    "pause_quota_used_minutes": 180,
+    "pause_quota_remaining_minutes": 0,
+    "max_pause_per_interval_minutes": 120,
+    "max_pause_intervals": 6,
+    "pause_interval_count": 3,
+    "pause_intervals": [
+      {
+        "index": 0,
+        "reason": "waiting_customer_morning",
+        "started_at_utc": "2026-11-30T10:00:00Z",
+        "ended_at_utc": "2026-11-30T11:30:00Z",
+        "forced": false,
+        "counted_minutes": 90,
+        "business_covered_minutes": 90,
+        "outside_calendar_minutes": 0,
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "09:00",
+            "window_end_utc": "12:00",
+            "overlap_start_utc": "2026-11-30T10:00:00Z",
+            "overlap_end_utc": "2026-11-30T11:30:00Z",
+            "deduction_minutes": 90
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "reason": "waiting_customer_lunch",
+        "started_at_utc": "2026-11-30T12:00:00Z",
+        "ended_at_utc": "2026-11-30T14:00:00Z",
+        "forced": false,
+        "counted_minutes": 60,
+        "business_covered_minutes": 60,
+        "outside_calendar_minutes": 60,
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "13:00",
+            "window_end_utc": "17:00",
+            "overlap_start_utc": "2026-11-30T13:00:00Z",
+            "overlap_end_utc": "2026-11-30T14:00:00Z",
+            "deduction_minutes": 60
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "reason": "waiting_vendor_overnight",
+        "started_at_utc": "2026-11-30T16:30:00Z",
+        "ended_at_utc": "2026-11-30T17:00:00Z",
+        "forced": false,
+        "counted_minutes": 30,
+        "business_covered_minutes": 30,
+        "outside_calendar_minutes": 0,
+        "close_note": "quota exhausted at 2026-11-30T17:00:00Z; interval auto-closed at the exhaustion instant and the timer resumed",
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "13:00",
+            "window_end_utc": "17:00",
+            "overlap_start_utc": "2026-11-30T16:30:00Z",
+            "overlap_end_utc": "2026-11-30T17:00:00Z",
+            "deduction_minutes": 30
+          }
+        ]
+      }
+    ],
+    "escalation_count": 1,
+    "escalations": [
+      {
+        "ticket_id": "T-RECON-01",
+        "triggered_at_utc": "2026-12-02T12:00:00Z",
+        "acknowledged": false
+      }
+    ],
+    "concurrent_trigger_calls": 8,
+    "trigger_successes": 1,
+    "trigger_already_triggered": 7,
+    "snapshot_sha256": "bb0565fb86eca8e5f230c336813231b5344902e809cc11551699358450b2ddb2",
+    "snapshot_bytes": 1406
+  },
+  "after_restart": {
+    "phase": "after_restart",
+    "generated_at_utc": "2026-12-02T19:24:04.087467812Z",
+    "ticket_id": "T-RECON-01",
+    "team": "team-tier2-incident",
+    "state": "breached",
+    "observed_at_utc": "2026-12-02T12:00:00Z",
+    "elapsed_business_minutes": 840,
+    "target_business_minutes": 840,
+    "deadline_utc": "2026-12-02T12:00:00Z",
+    "pause_quota_limit_minutes": 180,
+    "pause_quota_used_minutes": 180,
+    "pause_quota_remaining_minutes": 0,
+    "max_pause_per_interval_minutes": 120,
+    "max_pause_intervals": 6,
+    "pause_interval_count": 3,
+    "pause_intervals": [
+      {
+        "index": 0,
+        "reason": "waiting_customer_morning",
+        "started_at_utc": "2026-11-30T10:00:00Z",
+        "ended_at_utc": "2026-11-30T11:30:00Z",
+        "forced": false,
+        "counted_minutes": 90,
+        "business_covered_minutes": 90,
+        "outside_calendar_minutes": 0,
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "09:00",
+            "window_end_utc": "12:00",
+            "overlap_start_utc": "2026-11-30T10:00:00Z",
+            "overlap_end_utc": "2026-11-30T11:30:00Z",
+            "deduction_minutes": 90
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "reason": "waiting_customer_lunch",
+        "started_at_utc": "2026-11-30T12:00:00Z",
+        "ended_at_utc": "2026-11-30T14:00:00Z",
+        "forced": false,
+        "counted_minutes": 60,
+        "business_covered_minutes": 60,
+        "outside_calendar_minutes": 60,
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "13:00",
+            "window_end_utc": "17:00",
+            "overlap_start_utc": "2026-11-30T13:00:00Z",
+            "overlap_end_utc": "2026-11-30T14:00:00Z",
+            "deduction_minutes": 60
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "reason": "waiting_vendor_overnight",
+        "started_at_utc": "2026-11-30T16:30:00Z",
+        "ended_at_utc": "2026-11-30T17:00:00Z",
+        "forced": false,
+        "counted_minutes": 30,
+        "business_covered_minutes": 30,
+        "outside_calendar_minutes": 0,
+        "window_attribution": [
+          {
+            "weekday": "Monday",
+            "window_start_utc": "13:00",
+            "window_end_utc": "17:00",
+            "overlap_start_utc": "2026-11-30T16:30:00Z",
+            "overlap_end_utc": "2026-11-30T17:00:00Z",
+            "deduction_minutes": 30
+          }
+        ]
+      }
+    ],
+    "escalation_count": 1,
+    "escalations": [
+      {
+        "ticket_id": "T-RECON-01",
+        "triggered_at_utc": "2026-12-02T12:00:00Z",
+        "acknowledged": false
+      }
+    ],
+    "restart_matches_before": true
+  },
+  "restart_consistent": true,
+  "summary": "quota used 180 minutes before/after restart; escalation records 1/1; concurrent trigger winner=1 losers=7; restart consistent=true"
+}
