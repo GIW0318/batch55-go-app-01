@@ -37,3 +37,5 @@ go test ./... -count=1
 ```
 
 模块路径为 `gsb/batch55-go-app-marketing-09`，根目录实现包名为 `task`，测试位于 `tests` 目录。
+
+申领字段、指纹口径与复核记录样例见 [`marketing_receipt_claim.md`](marketing_receipt_claim.md)。
