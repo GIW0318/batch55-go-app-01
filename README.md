@@ -39,3 +39,13 @@ go test ./...
 ```
 
 模块路径 `gsb/batch55-go-app-org-06`，包名 `task`，源码文件 `org_transfer_access_rebaseline.go`，测试位于 `tests/test_org_transfer_access_rebaseline_test.go`。只使用标准库。
+
+## 处置表打印
+
+修复后可用标准库命令复现一张调岗单的逐项权益处置表（旧基线专有、新基线授予、共同保留、例外承接四列，逐系统回执状态单列，并给出完成判定）：
+
+```bash
+go run ./cmd/disposition_report
+```
+
+输出样例保存在 `artifacts/disposition_report.md`。样例同时包含成功回收与失败回执（双重权限等待补偿），用于核对“没有回执的旧权益不得出现在已完成行”。
