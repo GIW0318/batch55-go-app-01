@@ -1,0 +1,97 @@
+======================================================================
+ batch55-go-app-warehouse-07 补货复盘 - 验证输出归档
+ 生成时间: 2026-12-03 02:52:31 CST
+ Go: go version go1.23.4 linux/amd64
+ 说明: 沙箱默认 GOCACHE 只读, 复现时设置 GOCACHE=/tmp/gocache-wh
+======================================================================
+
+########## 1) 门槛: go test ./... -count=1 -v ##########
+=== RUN   TestVerifyConcurrentReleaseCancel
+--- PASS: TestVerifyConcurrentReleaseCancel (0.00s)
+=== RUN   TestVerifySnapshotRestoreLifecycle
+--- PASS: TestVerifySnapshotRestoreLifecycle (0.00s)
+=== RUN   TestVerifyPolicyWalkthrough
+--- PASS: TestVerifyPolicyWalkthrough (0.00s)
+=== RUN   TestVerifySharedSafetyAllocation
+--- PASS: TestVerifySharedSafetyAllocation (0.00s)
+PASS
+ok  	gsb/batch55-go-app-warehouse-07	0.003s
+=== RUN   TestComputePointFormula
+--- PASS: TestComputePointFormula (0.00s)
+=== RUN   TestSuggestionSubtractsTransitOnce
+--- PASS: TestSuggestionSubtractsTransitOnce (0.00s)
+=== RUN   TestInTransitCountsOnce
+--- PASS: TestInTransitCountsOnce (0.00s)
+=== RUN   TestReleaseFreezesQuantity
+--- PASS: TestReleaseFreezesQuantity (0.00s)
+=== RUN   TestReleaseRequiresCapacity
+--- PASS: TestReleaseRequiresCapacity (0.00s)
+=== RUN   TestOneOpenTaskPerBinSKU
+--- PASS: TestOneOpenTaskPerBinSKU (0.00s)
+=== RUN   TestCancelReleasesReservation
+--- PASS: TestCancelReleasesReservation (0.00s)
+=== RUN   TestStartAndCompleteTask
+--- PASS: TestStartAndCompleteTask (0.00s)
+=== RUN   TestReservationHeldOnRelease
+--- PASS: TestReservationHeldOnRelease (0.00s)
+=== RUN   TestReservationUsesUnitProfile
+--- PASS: TestReservationUsesUnitProfile (0.00s)
+=== RUN   TestPointExpires
+--- PASS: TestPointExpires (0.00s)
+=== RUN   TestInTransitByExpectedArrival
+--- PASS: TestInTransitByExpectedArrival (0.00s)
+=== RUN   TestMergeProposedTasks
+--- PASS: TestMergeProposedTasks (0.00s)
+=== RUN   TestSnapshotRestore
+--- PASS: TestSnapshotRestore (0.00s)
+=== RUN   TestAvailableAfterConsumption
+--- PASS: TestAvailableAfterConsumption (0.00s)
+PASS
+ok  	gsb/batch55-go-app-warehouse-07/tests	0.003s
+
+########## 2) 快照恢复单跑: go test ./tests/ -run ^TestSnapshotRestore$ -v -count=1 ##########
+=== RUN   TestSnapshotRestore
+--- PASS: TestSnapshotRestore (0.00s)
+PASS
+ok  	gsb/batch55-go-app-warehouse-07/tests	0.002s
+
+########## 3) 并发释放/取消单跑(race): go test . -run ^TestVerifyConcurrentReleaseCancel$ -race -v -count=1 ##########
+=== RUN   TestVerifyConcurrentReleaseCancel
+--- PASS: TestVerifyConcurrentReleaseCancel (0.00s)
+PASS
+ok  	gsb/batch55-go-app-warehouse-07	1.013s
+
+########## 4) 全模块 race: go test -race ./... -count=1 ##########
+ok  	gsb/batch55-go-app-warehouse-07	1.015s
+ok  	gsb/batch55-go-app-warehouse-07/tests	1.012s
+
+########## 5) go vet ./... && gofmt -l . ##########
+vet exit=0
+gofmt listed above (empty=clean)
+
+########## 6) 题面 50/40/5 口径演算程序输出 (go run ./cmd 等价独立程序) ##########
+[1] 补货点: 窗口消耗总量=100 (5笔 x 20); 窗口天数=5; 日均向上取整=ceil(100/5)=20
+    补货点 = ceil(100/5) x 提前期2 + 安全库存10 = 20 x 2 + 10 = 50; 快照 ComputedAt=5000 ExpiresAt=91400 (24h)
+[2] 可用量(数量账) = 已确认入库140 - 窗口内出库100 = 40
+    在途量 = 已登记未到期望时刻批次 5 (ExpectedAt=1000000, 查询@5000) = 5
+    建议量 = 补货点50 - 可用40 - 在途5 = 5   （复盘错误: 15=50-40+5 把在途加回; 0=在途重复抵扣）
+[3] 任务 RP-000001 释放: 数量冻结=5 (释放后任何需求波动不改写); 冻结依据=(补货点50, 可用40, 在途5)
+    容量预占 = 单位用量(1体积,1承重) x 数量5 = (体积5, 承重5), 状态=Held(1)
+    库位 B1 容量账: 总容量=(1000,500), 已用(完成结算)= (0,0), 已预占(开放任务)= (5,5)
+[4] 释放后下一轮: 在途 = 独立批次5 + 已释放任务冻结量5 = 10; 建议量 = 50-40-10 = 0
+    Suggestion 返回 err=warehouse_replenish_point: no replenishment needed: 无需补货：补货点 50 - 可用 40 - 在途 10 = 0 <= 0，不释放零数量任务
+    再次 ProposeTask 返回: warehouse_replenish_point: no replenishment needed: 无需补货：补货点 50 - 可用 40 - 在途 10 = 0 <= 0，不释放零数量任务
+[5] 容量拒绝 (对应 TestReleaseRequiresCapacity): SetBinCapacity(B2, 体积3, 承重100), 任务需 (5,5)
+    释放前容量账: 总=(3,100) 已用=(0,0) 已预占=(0,0) -> 剩余=(3,100); 体积剩余 3 < 需求5
+    Release err = warehouse_replenish_point: bin capacity exceeded: bin B2 need volume/weight=(5,5), remaining=(3,100)
+    任务状态仍为 Proposed(0); Reservation 查询 err = warehouse_replenish_point: reservation not found: task RP-000001 (拒绝路径无任何写入)
+[6] 取消 RP-000001: 任务状态=Cancelled(4); 预占状态=Released(3); B1 已预占=(0,0) 全部归还
+[7] 单位用量档案 (2体积,3承重): 数量5 -> 预占=(10,15) (与 TestReservationUsesUnitProfile 一致)
+    预占只记目标库位 B1 的体积/承重; B1 已预占=(10,15); 不触碰 SKU 可售数量与在途, 也不占其他库位
+[8] 完成结算 (计划预占 5x(1,1)=(5,5); 实际入库体积6/承重4): 任务状态=3 Completed
+    差额记录 Settlement: 计划=(5,5) 实际=(6,4) 差额=(体积+1, 承重-1) 可经 Settlement(taskID) 查询
+    预占记录保留计划值 (5,5) 并转 Consumed(2); 库位容量账 已用=(6,4) [实际入库结算] 已预占=(0,0)
+[9] 快照恢复后: 任务状态=3 Completed 数量=5(未改写); 预占=Consumed(2) 计划值=(5,5)
+    差额仍可查=(+1,-1); 库位 已用=(6,4) 已预占=(0,0); 数量账可用=40; 在途@6000=5(任务已完成移出)
+[10] 快照过期读取 @91401 (=5000+86400+1): err=warehouse_replenish_point: replenish point expired
+[11] 共享安全库存分摊: 池总量11 跨 B1/B2/B3 均摊 => map[B1:4 B2:4 B3:3] (余数按序+1), 各库位 ComputePoint 的 safetyStock 取对应份额并留痕
