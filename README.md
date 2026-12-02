@@ -43,3 +43,26 @@ CatalogSize() int
 ```bash
 go test ./...
 ```
+
+## 实现说明
+
+### 目录与修订口径
+
+- 目录以 `(ItemID, Revision)` 为唯一键登记，同一修订重复登记返回 `ErrItemExists`，不会覆盖原修订。目录上限按不同 `ItemID` 计数，最多 5000 个；同一 `ItemID` 的新修订不重复占用额度。
+- `RegisterItem` 接收每个修订自己的 `[ValidFrom, ValidTo)`。判定采用左闭右开：`ValidFrom` 当刻有效，`ValidTo` 当刻无效。
+- 对校验时刻 `at`，先找出所有已到达 `ValidFrom` 的修订，取修订号最高者作为当前治理修订；若其已到 `ValidTo` 或无任何已生效修订，则返回 `item_not_effective`，不回落使用更低修订的旧价格。这样高价新修订生效后，旧价格不会在高修订失效后重新变为有效。
+- `RevisePrice` 以原条目的最晚 `ValidTo` 为失效时刻，在 `at` 生成下一个修订号，供应商继承当前最高修订；历史修订不修改。
+
+### 采购行与拆分口径
+
+- 普通采购行按 `LineID` 首次校验后冻结结论与目录快照。再次调用 `ValidateLine` 直接用原结论，不再读取之后的价格、供应商状态或有效期。
+- 若同一采购行拆到多个目录项，使用 `PurchaseLine.Splits`。每个 `PurchaseLineSplit` 归属一个 `ItemID`，自带该目录项的数量与目录单价；父行 `Quantity>0` 时必须等于各拆分数量之和，父行 `UnitPriceCents` 不参与拆分明细定价。
+- 每个拆分明细独立校验供应商、活跃状态、最高生效修订与单价，并按 `数量 × 目录单价` 形成该明细金额；所有明细均通过时整行才为 `compliant`，任一明细失败时整行 `blocked`，原因为拆分顺序中的首个失败原因。整行总数量、总金额和逐项快照保存在 `LineVerdict.SplitVerdicts`、`TotalQuantity`、`TotalAmountCents`。
+- 例外凭据按 `(OrderID, LineID)` 绑定。同一绑定行已有 `issued` 凭据时拒绝新签；凭据只在 `[IssuedAt, ExpiresAt)` 内可用，成功使用一次后置为 `used`，仅覆盖绑定行结论为 `exception_approved`，其他行仍走目录校验。到期不会自动改变行结论。
+
+### 审计、快照与导出表
+
+- 调价账 `PriceHistory(itemID)` 保存修订号、价格与生效时刻；审批账 `ApprovalHistory(lineID)` 保存提交时间、处理时间、结论、原因、凭据号与快照。两本账独立追加，`Snapshot`/`Restore` 一并恢复。
+- `Snapshot` 原子导出供应商、全部目录修订、行结论快照、凭据状态、调价账、审批账与凭据使用账；`Restore` 先完整校验再替换内存状态，失败返回 `ErrBadSnapshot` 且不改动现有数据。
+- 目录结论表按 `ItemID/Revision/SupplierID/PriceCents/ValidFrom/ValidTo` 输出；采购行结论表按 `LineID/OrderID/Status/Reason/SubmittedAt/ProcessedAt/Snapshot` 输出，拆分行另列 `SplitVerdicts`。
+- 例外凭据使用清单由 `ExceptionUsageList()` 提供，字段为 `CredentialID/OrderID/LineID/UsedAt/Status`，可用于逐张采购单核对签发、到期与实际使用顺序。
