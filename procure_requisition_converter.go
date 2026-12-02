@@ -1,7 +1,14 @@
 package task
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -98,79 +105,574 @@ type ConversionRecord struct {
 
 // ProcureRequisitionConverter turns approved requisition lines into purchase orders.
 type ProcureRequisitionConverter struct {
+	mu                sync.RWMutex
+	requisitions      map[string]*Requisition
+	orders            map[string]*PurchaseOrder
+	orderByKey        map[string]*PurchaseOrder
+	records           map[string][]ConversionRecord
+	nextOrderSequence uint64
 }
 
 // NewProcureRequisitionConverter returns an empty converter.
 func NewProcureRequisitionConverter() *ProcureRequisitionConverter {
-	return &ProcureRequisitionConverter{}
+	return &ProcureRequisitionConverter{
+		requisitions: make(map[string]*Requisition),
+		orders:       make(map[string]*PurchaseOrder),
+		orderByKey:   make(map[string]*PurchaseOrder),
+		records:      make(map[string][]ConversionRecord),
+	}
 }
 
 // CreateRequisition creates a draft requisition.
 func (c *ProcureRequisitionConverter) CreateRequisition(id string) (*Requisition, error) {
-	return nil, ErrNotImplemented
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	if _, ok := c.requisitions[id]; ok {
+		return nil, ErrRequisitionExists
+	}
+	req := &Requisition{ID: id, Status: ReqDraft}
+	c.requisitions[id] = req
+	return cloneRequisition(req), nil
 }
 
 // AddLine adds a line to a draft requisition.
 func (c *ProcureRequisitionConverter) AddLine(reqID, lineID, item string, qty int) error {
-	return ErrNotImplemented
+	if qty <= 0 {
+		return ErrInvalidQuantity
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return ErrRequisitionNotFound
+	}
+	if req.Status != ReqDraft {
+		return ErrInvalidTransition
+	}
+	for _, line := range req.Lines {
+		if line.LineID == lineID {
+			return ErrLineExists
+		}
+	}
+	req.Lines = append(req.Lines, RequisitionLine{
+		LineID:      lineID,
+		Item:        item,
+		ApprovedQty: qty,
+	})
+	return nil
 }
 
 // Submit moves a draft requisition into approval.
 func (c *ProcureRequisitionConverter) Submit(reqID string) error {
-	return ErrNotImplemented
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return ErrRequisitionNotFound
+	}
+	if req.Status != ReqDraft {
+		return ErrInvalidTransition
+	}
+	req.Status = ReqSubmitted
+	return nil
 }
 
 // Approve approves a submitted requisition.
 func (c *ProcureRequisitionConverter) Approve(reqID string) error {
-	return ErrNotImplemented
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return ErrRequisitionNotFound
+	}
+	if req.Status != ReqSubmitted {
+		return ErrInvalidTransition
+	}
+	req.Status = ReqApproved
+	refreshRequisitionStatus(req)
+	return nil
 }
 
 // SetApprovedQty changes the approved quantity of an approved line.
 func (c *ProcureRequisitionConverter) SetApprovedQty(reqID, lineID string, qty int) error {
-	return ErrNotImplemented
+	if qty < 0 {
+		return ErrInvalidQuantity
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return ErrRequisitionNotFound
+	}
+	if !isPostApproval(req.Status) {
+		return ErrNotApproved
+	}
+	line := findLine(req, lineID)
+	if line == nil {
+		return ErrLineNotFound
+	}
+	if qty > line.ApprovedQty {
+		return ErrApprovedQtyIncrease
+	}
+	if qty < line.ConvertedQty {
+		return ErrApprovedQtyBelowConverted
+	}
+	line.ApprovedQty = qty
+	refreshRequisitionStatus(req)
+	return nil
 }
 
 // ConversionKey derives the idempotency key for a conversion payload.
 func (c *ProcureRequisitionConverter) ConversionKey(reqID string, lines []LineQty) (string, error) {
-	return "", ErrNotImplemented
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return "", ErrRequisitionNotFound
+	}
+	return deriveConversionKey(reqID, lines, req), nil
 }
 
 // Convert consumes remaining approved quantities and creates a purchase order.
 func (c *ProcureRequisitionConverter) Convert(reqID, supplier, key string, lines []LineQty) (*PurchaseOrder, error) {
-	return nil, ErrNotImplemented
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return nil, ErrRequisitionNotFound
+	}
+
+	if order, ok := c.orderByKey[key]; ok {
+		if order.RequisitionID != reqID || !sameLineQtyPayload(order.Lines, lines) {
+			return nil, ErrConversionKeyMismatch
+		}
+		return clonePurchaseOrder(order), nil
+	}
+	expectedKey := deriveConversionKey(reqID, lines, req)
+	if key != expectedKey {
+		return nil, ErrConversionKeyMismatch
+	}
+
+	if strings.TrimSpace(supplier) == "" {
+		return nil, ErrSupplierRequired
+	}
+	if len(lines) > 200 {
+		return nil, ErrTooManyLines
+	}
+	if len(lines) == 0 {
+		return nil, ErrInvalidQuantity
+	}
+	if !isConvertibleStatus(req.Status) {
+		return nil, ErrNotApproved
+	}
+
+	seen := make(map[string]struct{}, len(lines))
+	for _, requested := range lines {
+		if requested.Qty <= 0 {
+			return nil, ErrInvalidQuantity
+		}
+		if _, ok := seen[requested.LineID]; ok {
+			return nil, ErrDuplicateLine
+		}
+		seen[requested.LineID] = struct{}{}
+	}
+
+	for _, requested := range lines {
+		line := findLine(req, requested.LineID)
+		if line == nil {
+			return nil, ErrLineNotFound
+		}
+		if line.Closed {
+			return nil, ErrLineIsClosed
+		}
+		remaining := line.ApprovedQty - line.ConvertedQty
+		if requested.Qty > remaining {
+			return nil, ErrOverConvert
+		}
+	}
+
+	now := time.Now().UTC()
+	orderID := c.nextOrderID()
+	orderLines := make([]PurchaseOrderLine, 0, len(lines))
+	recordLines := make([]PurchaseOrderLine, 0, len(lines))
+	for _, requested := range lines {
+		line := findLine(req, requested.LineID)
+		orderLine := PurchaseOrderLine{LineID: line.LineID, Item: line.Item, Qty: requested.Qty}
+		orderLines = append(orderLines, orderLine)
+		recordLines = append(recordLines, orderLine)
+	}
+	order := &PurchaseOrder{
+		ID:            orderID,
+		RequisitionID: reqID,
+		Supplier:      supplier,
+		ConversionKey: key,
+		Lines:         orderLines,
+		CreatedAt:     now,
+	}
+
+	for _, requested := range lines {
+		line := findLine(req, requested.LineID)
+		line.ConvertedQty += requested.Qty
+	}
+	refreshRequisitionStatus(req)
+
+	record := ConversionRecord{
+		Key:           key,
+		RequisitionID: reqID,
+		Supplier:      supplier,
+		OrderID:       orderID,
+		Lines:         recordLines,
+		At:            now,
+	}
+	c.orders[orderID] = order
+	c.orderByKey[key] = order
+	c.records[reqID] = append(c.records[reqID], record)
+
+	return clonePurchaseOrder(order), nil
 }
 
 // Remaining returns the still convertible quantity of a line.
 func (c *ProcureRequisitionConverter) Remaining(reqID, lineID string) (int, error) {
-	return 0, ErrNotImplemented
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return 0, ErrRequisitionNotFound
+	}
+	line := findLine(req, lineID)
+	if line == nil {
+		return 0, ErrLineNotFound
+	}
+	if line.Closed {
+		return 0, nil
+	}
+	remaining := line.ApprovedQty - line.ConvertedQty
+	if remaining < 0 {
+		return 0, nil
+	}
+	return remaining, nil
 }
 
 // LineState reports the conversion state of a line.
 func (c *ProcureRequisitionConverter) LineState(reqID, lineID string) (LineState, error) {
-	return LineOpen, ErrNotImplemented
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return "", ErrRequisitionNotFound
+	}
+	line := findLine(req, lineID)
+	if line == nil {
+		return "", ErrLineNotFound
+	}
+	return lineState(line), nil
 }
 
 // CloseLine closes a requisition line against further conversion.
 func (c *ProcureRequisitionConverter) CloseLine(reqID, lineID string) error {
-	return ErrNotImplemented
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ensureInitialized()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return ErrRequisitionNotFound
+	}
+	line := findLine(req, lineID)
+	if line == nil {
+		return ErrLineNotFound
+	}
+	if line.Closed {
+		return nil
+	}
+	line.Closed = true
+	refreshRequisitionStatus(req)
+	return nil
 }
 
 // Requisition returns the current requisition.
 func (c *ProcureRequisitionConverter) Requisition(reqID string) (*Requisition, error) {
-	return nil, ErrNotImplemented
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	req, ok := c.requisitions[reqID]
+	if !ok {
+		return nil, ErrRequisitionNotFound
+	}
+	return cloneRequisition(req), nil
 }
 
 // ConversionRecords returns the conversion records of a requisition.
 func (c *ProcureRequisitionConverter) ConversionRecords(reqID string) []ConversionRecord {
-	return nil
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	records := c.records[reqID]
+	if len(records) == 0 {
+		return nil
+	}
+	out := make([]ConversionRecord, len(records))
+	for i, record := range records {
+		out[i] = cloneConversionRecord(record)
+	}
+	return out
 }
 
 // Snapshot serializes the converter state.
 func (c *ProcureRequisitionConverter) Snapshot() ([]byte, error) {
-	return nil, ErrNotImplemented
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	snapshot := converterSnapshot{
+		Requisitions:      c.requisitions,
+		Orders:            c.orders,
+		Records:           c.records,
+		NextOrderSequence: c.nextOrderSequence,
+	}
+	return json.Marshal(snapshot)
 }
 
 // Restore replaces the converter state from a snapshot.
 func (c *ProcureRequisitionConverter) Restore(data []byte) error {
-	return ErrNotImplemented
+	var snapshot converterSnapshot
+	if err := json.Unmarshal(data, &snapshot); err != nil {
+		return fmt.Errorf("restore converter snapshot: %w", err)
+	}
+
+	requisitions := snapshot.Requisitions
+	if requisitions == nil {
+		requisitions = make(map[string]*Requisition)
+	}
+	orders := snapshot.Orders
+	if orders == nil {
+		orders = make(map[string]*PurchaseOrder)
+	}
+	records := snapshot.Records
+	if records == nil {
+		records = make(map[string][]ConversionRecord)
+	}
+	orderByKey := make(map[string]*PurchaseOrder, len(orders))
+	for _, order := range orders {
+		if order.ConversionKey != "" {
+			orderByKey[order.ConversionKey] = order
+		}
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.requisitions = requisitions
+	c.orders = orders
+	c.orderByKey = orderByKey
+	c.records = records
+	c.nextOrderSequence = snapshot.NextOrderSequence
+	return nil
+}
+
+type converterSnapshot struct {
+	Requisitions      map[string]*Requisition       `json:"requisitions"`
+	Orders            map[string]*PurchaseOrder     `json:"orders"`
+	Records           map[string][]ConversionRecord `json:"records"`
+	NextOrderSequence uint64                        `json:"next_order_sequence"`
+}
+
+func (c *ProcureRequisitionConverter) ensureInitialized() {
+	if c.requisitions == nil {
+		c.requisitions = make(map[string]*Requisition)
+	}
+	if c.orders == nil {
+		c.orders = make(map[string]*PurchaseOrder)
+	}
+	if c.orderByKey == nil {
+		c.orderByKey = make(map[string]*PurchaseOrder)
+	}
+	if c.records == nil {
+		c.records = make(map[string][]ConversionRecord)
+	}
+}
+
+func (c *ProcureRequisitionConverter) nextOrderID() string {
+	c.nextOrderSequence++
+	return fmt.Sprintf("PO-%06d", c.nextOrderSequence)
+}
+
+func deriveConversionKey(reqID string, lines []LineQty, req *Requisition) string {
+	canonical := append([]LineQty(nil), lines...)
+	sort.SliceStable(canonical, func(i, j int) bool {
+		if canonical[i].LineID == canonical[j].LineID {
+			return canonical[i].Qty < canonical[j].Qty
+		}
+		return canonical[i].LineID < canonical[j].LineID
+	})
+	type keyLine struct {
+		LineID      string `json:"line_id"`
+		Qty         int    `json:"qty"`
+		ApprovedQty int    `json:"approved_qty"`
+	}
+	keyLines := make([]keyLine, 0, len(canonical))
+	for _, line := range canonical {
+		approvedQty := 0
+		if reqLine := findLine(req, line.LineID); reqLine != nil {
+			approvedQty = reqLine.ApprovedQty
+		}
+		keyLines = append(keyLines, keyLine{
+			LineID:      line.LineID,
+			Qty:         line.Qty,
+			ApprovedQty: approvedQty,
+		})
+	}
+	payload, _ := json.Marshal(struct {
+		RequisitionID string    `json:"requisition_id"`
+		Lines         []keyLine `json:"lines"`
+	}{
+		RequisitionID: reqID,
+		Lines:         keyLines,
+	})
+	sum := sha256.Sum256(payload)
+	return hex.EncodeToString(sum[:])
+}
+
+func findLine(req *Requisition, lineID string) *RequisitionLine {
+	for i := range req.Lines {
+		if req.Lines[i].LineID == lineID {
+			return &req.Lines[i]
+		}
+	}
+	return nil
+}
+
+func lineState(line *RequisitionLine) LineState {
+	if line.Closed {
+		return LineClosed
+	}
+	if line.ConvertedQty >= line.ApprovedQty {
+		return LineConverted
+	}
+	if line.ConvertedQty > 0 {
+		return LinePartiallyConverted
+	}
+	return LineOpen
+}
+
+func isPostApproval(status RequisitionStatus) bool {
+	switch status {
+	case ReqApproved, ReqPartiallyConverted, ReqConverted, ReqClosed:
+		return true
+	default:
+		return false
+	}
+}
+
+func isConvertibleStatus(status RequisitionStatus) bool {
+	switch status {
+	case ReqApproved, ReqPartiallyConverted, ReqConverted, ReqClosed:
+		return true
+	default:
+		return false
+	}
+}
+
+func refreshRequisitionStatus(req *Requisition) {
+	if !isPostApproval(req.Status) {
+		return
+	}
+	if len(req.Lines) == 0 {
+		req.Status = ReqApproved
+		return
+	}
+
+	allClosed := true
+	allResolved := true
+	anyConverted := false
+	for i := range req.Lines {
+		line := &req.Lines[i]
+		if !line.Closed {
+			allClosed = false
+			if line.ConvertedQty < line.ApprovedQty {
+				allResolved = false
+			}
+		}
+		if line.ConvertedQty > 0 {
+			anyConverted = true
+		}
+	}
+
+	switch {
+	case allClosed:
+		req.Status = ReqClosed
+	case allResolved && anyConverted:
+		req.Status = ReqConverted
+	case anyConverted:
+		req.Status = ReqPartiallyConverted
+	default:
+		req.Status = ReqApproved
+	}
+}
+
+func sameLineQtyPayload(orderLines []PurchaseOrderLine, lines []LineQty) bool {
+	if len(orderLines) != len(lines) {
+		return false
+	}
+	canonicalOrder := make([]LineQty, 0, len(orderLines))
+	for _, line := range orderLines {
+		canonicalOrder = append(canonicalOrder, LineQty{LineID: line.LineID, Qty: line.Qty})
+	}
+	canonicalLines := append([]LineQty(nil), lines...)
+	sort.SliceStable(canonicalOrder, func(i, j int) bool {
+		if canonicalOrder[i].LineID == canonicalOrder[j].LineID {
+			return canonicalOrder[i].Qty < canonicalOrder[j].Qty
+		}
+		return canonicalOrder[i].LineID < canonicalOrder[j].LineID
+	})
+	sort.SliceStable(canonicalLines, func(i, j int) bool {
+		if canonicalLines[i].LineID == canonicalLines[j].LineID {
+			return canonicalLines[i].Qty < canonicalLines[j].Qty
+		}
+		return canonicalLines[i].LineID < canonicalLines[j].LineID
+	})
+	for i := range canonicalOrder {
+		if canonicalOrder[i] != canonicalLines[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func cloneRequisition(req *Requisition) *Requisition {
+	if req == nil {
+		return nil
+	}
+	out := *req
+	out.Lines = append([]RequisitionLine(nil), req.Lines...)
+	return &out
+}
+
+func clonePurchaseOrder(order *PurchaseOrder) *PurchaseOrder {
+	if order == nil {
+		return nil
+	}
+	out := *order
+	out.Lines = append([]PurchaseOrderLine(nil), order.Lines...)
+	return &out
+}
+
+func cloneConversionRecord(record ConversionRecord) ConversionRecord {
+	record.Lines = append([]PurchaseOrderLine(nil), record.Lines...)
+	return record
 }
