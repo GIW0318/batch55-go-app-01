@@ -364,8 +364,8 @@ func TestRemovedOverriddenPermissionBlocksUpgrade(t *testing.T) {
 	if instance.AppliedVersion != 1 || instance.Permissions["export"] || instance.Permissions["write"] {
 		t.Fatalf("instance after blocked apply = %+v, want unchanged version 1", instance)
 	}
-	if !instance.Overrides["write"] {
-		t.Fatalf("write override after blocked apply = %v, want kept false", instance.Overrides["write"])
+	if kept, ok := instance.Overrides["write"]; !ok || kept {
+		t.Fatalf("write override after blocked apply = %v, %v; want kept false", kept, ok)
 	}
 }
 
