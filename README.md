@@ -44,3 +44,10 @@ go test ./...
 ```
 
 模块路径 `gsb/batch55-go-app-growth-10`，包名 `task`，源码文件 `growth_subgroup_preregistration.go`，测试位于 `tests/test_growth_subgroup_preregistration_test.go`。只使用标准库。
+
+## 交付说明
+
+- `growth_subgroup_preregistration.go` 实现 `GrowthSubgroupPreregistration`：预注册校验与每实验上限/去重、`LockPlan` 冻结、`ReviseHypothesis` 不可变拒绝、`WithdrawHypothesis` 作废留痕、`AssignAccount` 同维度互斥归组与规则择一（平局 `ErrGroupingAmbiguous` 并作废涉及假设）、`CheckSample`/`EvaluateSubgroup` 样本门槛与确证/探索分区、`MarkExploratory`、`ReportFindings` 双区显式空列表、`RecordMainEffect`/`DecideRelease` 只看主效应、`Snapshot`/`Restore` 全量 JSON 快照与损坏载荷全不成。
+- 所有状态在同一把互斥临界区（`sync.RWMutex`）内更新；`Restore` 先完整解析校验再整体替换，损坏载荷返回 `ErrInvalidInput` 且现有内容不变。
+- 评审并排打印程序：`go run ./cmd/reviewprint`（输出同时归档于 `artifacts/review-print.txt`），并排展示探索标记、空方向、锁后修改被拒记录与同一账户归组行数，并演示歧义作废、主效应裁决与损坏快照保护。
+- 补充边界测试位于 `rulecheck/rulecheck_test.go`，覆盖题面 11/12 条盲点（重叠歧义、冲突保留、中途新增维度）与快照原子性、并发互斥。
