@@ -51,3 +51,39 @@ go test ./...
 ```
 
 只使用 Go 标准库，`go build ./...`、`go vet ./...`、`gofmt -l .` 均须干净。
+
+## 实现与本地复跑（交付补充）
+
+实现位于 `support_warranty_coverage.go`（包 `task`），覆盖题面 11 条行为与并发硬约束：
+
+- 覆盖区间合成：起点取凭证购买时间（无凭证时取出厂日期 + `DefaultWarrantyDays` 兜底），终点取全部凭证到期日与全部延保到期日的最晚值，绝不按合同条数相加；延保只延长终点，区域/部件范围不得超出基础凭证。
+- 持有人绑定：`Evaluate` 对持有人不符返回 `covered_out` 判定与原因，不抛错；`TransferOwnership` 立即把该序列号原持有人的既有判定置为 `invalidated`，维修历史按序列号保留并按新持有人归因。
+- 证据版本：登记档案版本从 1 起，每成功绑定一份凭证或延保档案版本递增；新判定冻结当时的证据版本（首份证据为 1），同一故障单重复判定返回首次判定号与版本。
+- 硬边界：凭证/延保达到 `WarrantyConfig` 上限后再绑定返回 `ErrManualReview`，不追加记录、不改变档案状态；未知序列号、重复 ID、非法区间、越权范围、损坏快照分别返回对应哨兵错误。
+- 并发：状态由单一互斥锁保护；同故障单由票据级锁 + 台账双重检查保证只有一个判定号；判定与过户按序列号经 `sync.RWMutex` 互斥，与进行中过户竞争的判定以 `ErrTransferConflict` 快速失败。
+- 快照：JSON 载荷带 `format/version`，`Restore` 先完整解码校验再整体切换，损坏载荷返回 `ErrBadSnapshot` 且现有内容不变。
+
+额外回归用例（原题 15 条之外的新场景）：
+
+- `tests/support_warranty_coverage_extra_test.go`：兜底保修、平行进口区域复核、双延保最晚终点合成、证据版本冻结、过户级联失效与二次过户、上限非破坏、全部校验分支、到期计数、台账顺序、并发竞争压力。
+- `zz_warranty_internal_test.go`：确定性钉住过户门占用时的 `ErrTransferConflict` 与恢复原子性。
+
+一键复跑（含 `gofmt`、`go vet`、全部测试与场景驱动）：
+
+```bash
+bash scripts/run_repro.sh
+```
+
+场景驱动 `scripts/warranty_repro/main.go` 会把交付物写入 `artifacts/`：
+
+- `artifacts/warranty_ledger.csv` / `warranty_ledger.json`：覆盖判定台账（全状态）。
+- `artifacts/transfer_before_after.md` / `transfer_before_after.json`：过户前后档案与判定对照。
+- `artifacts/concurrency_repro.json`：32 并发同单判定与 48 轮过户/判定竞争结果。
+- `artifacts/snapshot_recovery_record.md` / `.json` 与 `artifacts/warranty_snapshot.json`：重启恢复与 7 种损坏载荷的原子拒绝记录。
+- `artifacts/REPRO_REPORT.md` / `REPRO_SUMMARY.json`：55 项检查的逐条结果。
+
+竞态复跑：
+
+```bash
+GOCACHE=/tmp/gocache-uid64760 go test ./... -race -count=1
+```
