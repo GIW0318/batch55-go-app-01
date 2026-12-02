@@ -1,0 +1,116 @@
+======================================================================
+ batch55-go-app-org-04 验证输出归档
+ 生成时间: 2026-12-03 03:38:19 CST
+ Go: go version go1.23.4 linux/amd64
+ 说明: 沙箱默认 GOCACHE 只读, 复现设置 GOCACHE=/tmp/gocache GOPATH=/tmp/gopath
+======================================================================
+
+########## go test ./... -count=1 -v ##########
+?   	gsb/batch55-go-app-org-04	[no test files]
+?   	gsb/batch55-go-app-org-04/cmd/sod_audit_demo	[no test files]
+=== RUN   TestAddConflictPairSymmetric
+--- PASS: TestAddConflictPairSymmetric (0.00s)
+=== RUN   TestRemoveConflictPair
+--- PASS: TestRemoveConflictPair (0.00s)
+=== RUN   TestPrecheckNoConflict
+--- PASS: TestPrecheckNoConflict (0.00s)
+=== RUN   TestPrecheckExistingPlusNew
+--- PASS: TestPrecheckExistingPlusNew (0.00s)
+=== RUN   TestGrantDeduplicatesRoles
+--- PASS: TestGrantDeduplicatesRoles (0.00s)
+=== RUN   TestBatchGrantConflictIsWhole
+--- PASS: TestBatchGrantConflictIsWhole (0.00s)
+=== RUN   TestExceptionRequestValidation
+--- PASS: TestExceptionRequestValidation (0.00s)
+=== RUN   TestApproveExceptionEnablesGrant
+--- PASS: TestApproveExceptionEnablesGrant (0.00s)
+=== RUN   TestExceptionBoundToHolderAndPair
+--- PASS: TestExceptionBoundToHolderAndPair (0.00s)
+=== RUN   TestExceptionExpiryRestoresConflict
+--- PASS: TestExceptionExpiryRestoresConflict (0.00s)
+=== RUN   TestSweepBeforeExpiryKeepsException
+--- PASS: TestSweepBeforeExpiryKeepsException (0.00s)
+=== RUN   TestRevokeRoleClearsConflict
+--- PASS: TestRevokeRoleClearsConflict (0.00s)
+=== RUN   TestConflictListAcrossHolders
+--- PASS: TestConflictListAcrossHolders (0.00s)
+=== RUN   TestExceptionCoversOnlyOnePair
+--- PASS: TestExceptionCoversOnlyOnePair (0.00s)
+=== RUN   TestSnapshotRestoreKeepsExceptions
+--- PASS: TestSnapshotRestoreKeepsExceptions (0.00s)
+PASS
+ok  	gsb/batch55-go-app-org-04/tests	0.003s
+
+########## go vet ./... ##########
+vet exit=0
+
+########## 交付视图: go run ./cmd/sod_audit_demo ##########
+======================================================================
+ batch55-go-app-org-04 / OrgSodConflictGuard 审计修复交付视图
+ 演示时钟 T0 = 2026-12-03 09:00:00 CST
+ 审计场景: 运维主管双角色+过期例外; 同事批量授予半落; 扫描回收与移除重算
+======================================================================
+
+[1] 冲突矩阵登记: change:request(变更申请) <-> change:approve(变更审批)，双向生效
+  [CHECK] 反向查询同样命中冲突对 ... OK
+
+[2] 运维主管 ops-supervisor-01 的例外 sod-exc-1 已激活 (审批人=audit-officer-zhang, 绝对到期=2026-12-03 11:00:00 CST)
+    授予结果: status=applied | applied=change:approve(变更审批), change:request(变更申请) | held=change:approve(变更审批), change:request(变更申请)
+  [CHECK] 生效例外覆盖下双角色整批授予成功 ... OK
+
+-- [3] 运维主管完整视图（例外生效中 @ T0 09:00） --
+  持有人: ops-supervisor-01
+  最终角色集合: change:approve(变更审批), change:request(变更申请)
+  生效例外: sod-exc-1 | 状态=active | 绑定对=change:approve/change:request | 审批人=audit-officer-zhang | 到期时刻=2026-12-03 11:00:00 CST | 原因=年度割接窗口双岗操作，审计部临时授权
+  未覆盖冲突对: （无）
+  预检明细（按 现有角色+本批 最终集合整体判断；被覆盖命中对仍保留）:
+    - 命中 change:approve(变更审批) <-> change:request(变更申请) covered=true exception=sod-exc-1
+  [CHECK] 预检明细保留被生效例外覆盖的命中对 ... OK
+  [CHECK] 视图打印生效例外及其绝对到期时刻 2026-12-03 11:00 CST ... OK
+
+[4] 同事 ops-duty-02 批量授予 [变更申请, 变更审批, 值班通知]:
+    status=conflict_pending | appliedRoles=（空） | heldRoles=（空）
+    未覆盖冲突清单: change:approve(变更审批) <-> change:request(变更申请)
+  [CHECK] 命中未覆盖冲突 -> conflict_pending ... OK
+  [CHECK] 整批原子不落: 已生效角色与被持有角色均为空 ... OK
+  [CHECK] 冲突清单非空（修复“批量只拿一半且清单空着”） ... OK
+  [CHECK] 同事名下没有任何角色被写入 ... OK
+
+[5] 第三名持有人 ops-release-03：短期限例外 + 双角色授予（回收后进入全局清单）
+  [CHECK] 发布工程师在其绑定例外下授予成功 ... OK
+
+[6] 时钟推进到 2026-12-03 12:00:00 CST；SweepExpired 回收 2 条到期例外
+    sod-exc-1 状态=expired (到期 2026-12-03 11:00:00 CST); sod-exc-2 状态=expired (到期 2026-12-03 10:00:00 CST)
+  [CHECK] 到期例外由扫描置为 expired，冲突判定恢复 ... OK
+
+-- [7] 运维主管完整视图（扫描回收后、移除角色前 @ 12:00） --
+  持有人: ops-supervisor-01
+  最终角色集合: change:approve(变更审批), change:request(变更申请)
+  生效例外: （无）
+  未覆盖冲突对: change:approve(变更审批) <-> change:request(变更申请) (exception="")
+  [CHECK] 视图中已看不到到期例外（回收扫描已接上） ... OK
+  [CHECK] 过期后主管的变更申请/变更审批冲突重新命中 ... OK
+
+[8] 移除主管角色 change:request(变更申请): removed=change:request(变更申请) | remaining=change:approve(变更审批) | conflicts=0
+  [CHECK] 回传被移除角色 ... OK
+  [CHECK] 剩余角色仅剩变更审批 ... OK
+  [CHECK] 移除冲突一侧角色后冲突清单立即清空 ... OK
+
+-- [9] 运维主管最终完整视图（角色移除后） --
+  持有人: ops-supervisor-01
+  最终角色集合: change:approve(变更审批)
+  生效例外: （无）
+  未覆盖冲突对: （无）
+  [CHECK] 最终视图: 仅余变更审批、无冲突、无生效例外 ... OK
+
+[10] 全局冲突清单 ConflictList（按持有人、角色对稳定排序）:
+    #1 holder=ops-release-03 | change:approve(变更审批) <-> change:request(变更申请)
+  [CHECK] 角色移除后的冲突清单仅剩未处理的发布工程师 ... OK
+
+[11] 快照/恢复往返与损坏载荷校验:
+  [CHECK] 快照恢复后角色与冲突一致，已撤销例外不复活 ... OK
+  [CHECK] 损坏快照返回 ErrBadSnapshot 且现有内容不变 ... OK
+
+======================================================================
+ 交付视图自检: 全部通过
+======================================================================
