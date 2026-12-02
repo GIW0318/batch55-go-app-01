@@ -1,0 +1,585 @@
+[
+  {
+    "batchId": "B-T1-INACTIVE",
+    "status": "generated",
+    "report": {
+      "Capacity": 4,
+      "Generated": 2,
+      "Allocated": 2,
+      "Redeemed": 0,
+      "Voided": 0,
+      "Unallocated": 0
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-T1-INACTIVE",
+        "Capacity": 4,
+        "Status": "generated",
+        "Generated": 2,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 4,
+        "Generated": 2,
+        "Allocated": 2,
+        "Redeemed": 0,
+        "Voided": 0,
+        "Unallocated": 0
+      },
+      "allocations": [
+        {
+          "ID": "A-T1",
+          "BatchID": "B-T1-INACTIVE",
+          "PartnerID": "partner-shops-A",
+          "Codes": [
+            "MPB-B_T1_INACTIVE-00000001",
+            "MPB-B_T1_INACTIVE-00000002"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [],
+      "traces": [
+        {
+          "code": "MPB-B_T1_INACTIVE-00000001",
+          "batchId": "B-T1-INACTIVE",
+          "batchStatus": "generated",
+          "allocationId": "A-T1",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-A",
+          "orderId": "",
+          "codeStatus": "redeemable",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_T1_INACTIVE-00000002",
+          "batchId": "B-T1-INACTIVE",
+          "batchStatus": "generated",
+          "allocationId": "A-T1",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-A",
+          "orderId": "",
+          "codeStatus": "redeemable",
+          "frozen": false,
+          "voidReason": ""
+        }
+      ]
+    }
+  },
+  {
+    "batchId": "B-T2-REVOKE",
+    "status": "revoked",
+    "report": {
+      "Capacity": 6,
+      "Generated": 6,
+      "Allocated": 6,
+      "Redeemed": 3,
+      "Voided": 3,
+      "Unallocated": 0
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-T2-REVOKE",
+        "Capacity": 6,
+        "Status": "revoked",
+        "Generated": 6,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 6,
+        "Generated": 6,
+        "Allocated": 6,
+        "Redeemed": 3,
+        "Voided": 3,
+        "Unallocated": 0
+      },
+      "allocations": [
+        {
+          "ID": "A-T2",
+          "BatchID": "B-T2-REVOKE",
+          "PartnerID": "partner-shops-B",
+          "Codes": [
+            "MPB-B_T2_REVOKE-00000003",
+            "MPB-B_T2_REVOKE-00000004",
+            "MPB-B_T2_REVOKE-00000005",
+            "MPB-B_T2_REVOKE-00000006",
+            "MPB-B_T2_REVOKE-00000007",
+            "MPB-B_T2_REVOKE-00000008"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [
+        {
+          "Code": "MPB-B_T2_REVOKE-00000003",
+          "BatchID": "B-T2-REVOKE",
+          "OrderID": "ORD-T2-001",
+          "PartnerID": "partner-shops-B"
+        },
+        {
+          "Code": "MPB-B_T2_REVOKE-00000004",
+          "BatchID": "B-T2-REVOKE",
+          "OrderID": "ORD-T2-002",
+          "PartnerID": "partner-shops-B"
+        },
+        {
+          "Code": "MPB-B_T2_REVOKE-00000005",
+          "BatchID": "B-T2-REVOKE",
+          "OrderID": "ORD-T2-003",
+          "PartnerID": "partner-shops-B"
+        }
+      ],
+      "traces": [
+        {
+          "code": "MPB-B_T2_REVOKE-00000003",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "ORD-T2-001",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_T2_REVOKE-00000004",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "ORD-T2-002",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_T2_REVOKE-00000005",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "ORD-T2-003",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_T2_REVOKE-00000006",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        },
+        {
+          "code": "MPB-B_T2_REVOKE-00000007",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        },
+        {
+          "code": "MPB-B_T2_REVOKE-00000008",
+          "batchId": "B-T2-REVOKE",
+          "batchStatus": "revoked",
+          "allocationId": "A-T2",
+          "allocationStatus": "effective",
+          "partnerId": "partner-shops-B",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        }
+      ]
+    }
+  },
+  {
+    "batchId": "B-T3-DUP",
+    "status": "partially_redeemed",
+    "report": {
+      "Capacity": 2,
+      "Generated": 2,
+      "Allocated": 2,
+      "Redeemed": 1,
+      "Voided": 0,
+      "Unallocated": 0
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-T3-DUP",
+        "Capacity": 2,
+        "Status": "partially_redeemed",
+        "Generated": 2,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 2,
+        "Generated": 2,
+        "Allocated": 2,
+        "Redeemed": 1,
+        "Voided": 0,
+        "Unallocated": 0
+      },
+      "allocations": [
+        {
+          "ID": "A-T3-1",
+          "BatchID": "B-T3-DUP",
+          "PartnerID": "partner-C",
+          "Codes": [
+            "MPB-B_T3_DUP-00000009",
+            "MPB-B_T3_DUP-00000010"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [
+        {
+          "Code": "MPB-B_T3_DUP-00000009",
+          "BatchID": "B-T3-DUP",
+          "OrderID": "ORD-T3-1",
+          "PartnerID": "partner-C"
+        }
+      ],
+      "traces": [
+        {
+          "code": "MPB-B_T3_DUP-00000009",
+          "batchId": "B-T3-DUP",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-T3-1",
+          "allocationStatus": "effective",
+          "partnerId": "partner-C",
+          "orderId": "ORD-T3-1",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_T3_DUP-00000010",
+          "batchId": "B-T3-DUP",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-T3-1",
+          "allocationStatus": "effective",
+          "partnerId": "partner-C",
+          "orderId": "",
+          "codeStatus": "redeemable",
+          "frozen": false,
+          "voidReason": ""
+        }
+      ]
+    }
+  },
+  {
+    "batchId": "B-FRZ-LEAK",
+    "status": "partially_redeemed",
+    "report": {
+      "Capacity": 4,
+      "Generated": 4,
+      "Allocated": 3,
+      "Redeemed": 1,
+      "Voided": 3,
+      "Unallocated": 1
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-FRZ-LEAK",
+        "Capacity": 4,
+        "Status": "partially_redeemed",
+        "Generated": 4,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 4,
+        "Generated": 4,
+        "Allocated": 3,
+        "Redeemed": 1,
+        "Voided": 3,
+        "Unallocated": 1
+      },
+      "allocations": [
+        {
+          "ID": "A-FRZ",
+          "BatchID": "B-FRZ-LEAK",
+          "PartnerID": "partner-E",
+          "Codes": [
+            "MPB-B_FRZ_LEAK-00000011",
+            "MPB-B_FRZ_LEAK-00000012",
+            "MPB-B_FRZ_LEAK-00000013"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [
+        {
+          "Code": "MPB-B_FRZ_LEAK-00000011",
+          "BatchID": "B-FRZ-LEAK",
+          "OrderID": "ORD-FRZ-1",
+          "PartnerID": "partner-E"
+        }
+      ],
+      "traces": [
+        {
+          "code": "MPB-B_FRZ_LEAK-00000011",
+          "batchId": "B-FRZ-LEAK",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-FRZ",
+          "allocationStatus": "effective",
+          "partnerId": "partner-E",
+          "orderId": "ORD-FRZ-1",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_FRZ_LEAK-00000012",
+          "batchId": "B-FRZ-LEAK",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-FRZ",
+          "allocationStatus": "effective",
+          "partnerId": "partner-E",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": true,
+          "voidReason": "freeze"
+        },
+        {
+          "code": "MPB-B_FRZ_LEAK-00000013",
+          "batchId": "B-FRZ-LEAK",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-FRZ",
+          "allocationStatus": "effective",
+          "partnerId": "partner-E",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": true,
+          "voidReason": "freeze"
+        },
+        {
+          "code": "MPB-B_FRZ_LEAK-00000014",
+          "batchId": "B-FRZ-LEAK",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "",
+          "allocationStatus": "",
+          "partnerId": "",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": true,
+          "voidReason": "freeze"
+        }
+      ]
+    }
+  },
+  {
+    "batchId": "B-FRZ-HEALTHY",
+    "status": "partially_redeemed",
+    "report": {
+      "Capacity": 2,
+      "Generated": 2,
+      "Allocated": 2,
+      "Redeemed": 2,
+      "Voided": 0,
+      "Unallocated": 0
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-FRZ-HEALTHY",
+        "Capacity": 2,
+        "Status": "partially_redeemed",
+        "Generated": 2,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 2,
+        "Generated": 2,
+        "Allocated": 2,
+        "Redeemed": 2,
+        "Voided": 0,
+        "Unallocated": 0
+      },
+      "allocations": [
+        {
+          "ID": "A-H",
+          "BatchID": "B-FRZ-HEALTHY",
+          "PartnerID": "partner-E",
+          "Codes": [
+            "MPB-B_FRZ_HEALTHY-00000015",
+            "MPB-B_FRZ_HEALTHY-00000016"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [
+        {
+          "Code": "MPB-B_FRZ_HEALTHY-00000015",
+          "BatchID": "B-FRZ-HEALTHY",
+          "OrderID": "ORD-H-1",
+          "PartnerID": "partner-E"
+        },
+        {
+          "Code": "MPB-B_FRZ_HEALTHY-00000016",
+          "BatchID": "B-FRZ-HEALTHY",
+          "OrderID": "ORD-H-2",
+          "PartnerID": "partner-E"
+        }
+      ],
+      "traces": [
+        {
+          "code": "MPB-B_FRZ_HEALTHY-00000015",
+          "batchId": "B-FRZ-HEALTHY",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-H",
+          "allocationStatus": "effective",
+          "partnerId": "partner-E",
+          "orderId": "ORD-H-1",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_FRZ_HEALTHY-00000016",
+          "batchId": "B-FRZ-HEALTHY",
+          "batchStatus": "partially_redeemed",
+          "allocationId": "A-H",
+          "allocationStatus": "effective",
+          "partnerId": "partner-E",
+          "orderId": "ORD-H-2",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        }
+      ]
+    }
+  },
+  {
+    "batchId": "B-COMP-OFFLINE",
+    "status": "revoked",
+    "report": {
+      "Capacity": 5,
+      "Generated": 5,
+      "Allocated": 5,
+      "Redeemed": 2,
+      "Voided": 3,
+      "Unallocated": 0
+    },
+    "ledger": {
+      "batch": {
+        "ID": "B-COMP-OFFLINE",
+        "Capacity": 5,
+        "Status": "revoked",
+        "Generated": 5,
+        "Redeemed": 0
+      },
+      "report": {
+        "Capacity": 5,
+        "Generated": 5,
+        "Allocated": 5,
+        "Redeemed": 2,
+        "Voided": 3,
+        "Unallocated": 0
+      },
+      "allocations": [
+        {
+          "ID": "A-COMP",
+          "BatchID": "B-COMP-OFFLINE",
+          "PartnerID": "partner-F",
+          "Codes": [
+            "MPB-B_COMP_OFFLINE-00000017",
+            "MPB-B_COMP_OFFLINE-00000018",
+            "MPB-B_COMP_OFFLINE-00000019",
+            "MPB-B_COMP_OFFLINE-00000020",
+            "MPB-B_COMP_OFFLINE-00000021"
+          ],
+          "Status": "effective"
+        }
+      ],
+      "redemptions": [
+        {
+          "Code": "MPB-B_COMP_OFFLINE-00000017",
+          "BatchID": "B-COMP-OFFLINE",
+          "OrderID": "ORD-COMP-OFFLINE-1",
+          "PartnerID": "partner-F"
+        },
+        {
+          "Code": "MPB-B_COMP_OFFLINE-00000018",
+          "BatchID": "B-COMP-OFFLINE",
+          "OrderID": "ORD-COMP-OFFLINE-2",
+          "PartnerID": "partner-F"
+        }
+      ],
+      "traces": [
+        {
+          "code": "MPB-B_COMP_OFFLINE-00000017",
+          "batchId": "B-COMP-OFFLINE",
+          "batchStatus": "revoked",
+          "allocationId": "A-COMP",
+          "allocationStatus": "effective",
+          "partnerId": "partner-F",
+          "orderId": "ORD-COMP-OFFLINE-1",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_COMP_OFFLINE-00000018",
+          "batchId": "B-COMP-OFFLINE",
+          "batchStatus": "revoked",
+          "allocationId": "A-COMP",
+          "allocationStatus": "effective",
+          "partnerId": "partner-F",
+          "orderId": "ORD-COMP-OFFLINE-2",
+          "codeStatus": "redeemed",
+          "frozen": false,
+          "voidReason": ""
+        },
+        {
+          "code": "MPB-B_COMP_OFFLINE-00000019",
+          "batchId": "B-COMP-OFFLINE",
+          "batchStatus": "revoked",
+          "allocationId": "A-COMP",
+          "allocationStatus": "effective",
+          "partnerId": "partner-F",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        },
+        {
+          "code": "MPB-B_COMP_OFFLINE-00000020",
+          "batchId": "B-COMP-OFFLINE",
+          "batchStatus": "revoked",
+          "allocationId": "A-COMP",
+          "allocationStatus": "effective",
+          "partnerId": "partner-F",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        },
+        {
+          "code": "MPB-B_COMP_OFFLINE-00000021",
+          "batchId": "B-COMP-OFFLINE",
+          "batchStatus": "revoked",
+          "allocationId": "A-COMP",
+          "allocationStatus": "effective",
+          "partnerId": "partner-F",
+          "orderId": "",
+          "codeStatus": "voided",
+          "frozen": false,
+          "voidReason": "revoke"
+        }
+      ]
+    }
+  }
+]

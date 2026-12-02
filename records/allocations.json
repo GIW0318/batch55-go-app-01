@@ -1,0 +1,70 @@
+[
+  {
+    "ID": "A-COMP",
+    "BatchID": "B-COMP-OFFLINE",
+    "PartnerID": "partner-F",
+    "Codes": [
+      "MPB-B_COMP_OFFLINE-00000017",
+      "MPB-B_COMP_OFFLINE-00000018",
+      "MPB-B_COMP_OFFLINE-00000019",
+      "MPB-B_COMP_OFFLINE-00000020",
+      "MPB-B_COMP_OFFLINE-00000021"
+    ],
+    "Status": "effective"
+  },
+  {
+    "ID": "A-FRZ",
+    "BatchID": "B-FRZ-LEAK",
+    "PartnerID": "partner-E",
+    "Codes": [
+      "MPB-B_FRZ_LEAK-00000011",
+      "MPB-B_FRZ_LEAK-00000012",
+      "MPB-B_FRZ_LEAK-00000013"
+    ],
+    "Status": "effective"
+  },
+  {
+    "ID": "A-H",
+    "BatchID": "B-FRZ-HEALTHY",
+    "PartnerID": "partner-E",
+    "Codes": [
+      "MPB-B_FRZ_HEALTHY-00000015",
+      "MPB-B_FRZ_HEALTHY-00000016"
+    ],
+    "Status": "effective"
+  },
+  {
+    "ID": "A-T1",
+    "BatchID": "B-T1-INACTIVE",
+    "PartnerID": "partner-shops-A",
+    "Codes": [
+      "MPB-B_T1_INACTIVE-00000001",
+      "MPB-B_T1_INACTIVE-00000002"
+    ],
+    "Status": "effective"
+  },
+  {
+    "ID": "A-T2",
+    "BatchID": "B-T2-REVOKE",
+    "PartnerID": "partner-shops-B",
+    "Codes": [
+      "MPB-B_T2_REVOKE-00000003",
+      "MPB-B_T2_REVOKE-00000004",
+      "MPB-B_T2_REVOKE-00000005",
+      "MPB-B_T2_REVOKE-00000006",
+      "MPB-B_T2_REVOKE-00000007",
+      "MPB-B_T2_REVOKE-00000008"
+    ],
+    "Status": "effective"
+  },
+  {
+    "ID": "A-T3-1",
+    "BatchID": "B-T3-DUP",
+    "PartnerID": "partner-C",
+    "Codes": [
+      "MPB-B_T3_DUP-00000009",
+      "MPB-B_T3_DUP-00000010"
+    ],
+    "Status": "effective"
+  }
+]

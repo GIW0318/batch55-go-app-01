@@ -1,0 +1,26 @@
+[
+  {
+    "scene": "ticket-1-inactive-batch",
+    "op": "Redeem",
+    "target": "MPB-B_T1_INACTIVE-00000001/ORD-T1-1/partner-shops-A",
+    "expectError": "batch not active",
+    "actualError": "batch not active",
+    "rejected": true
+  },
+  {
+    "scene": "ticket-3-duplicate-allocation",
+    "op": "Allocate",
+    "target": "A-T3-2/partner-D/MPB-B_T3_DUP-00000009",
+    "expectError": "code already allocated",
+    "actualError": "code already allocated",
+    "rejected": true
+  },
+  {
+    "scene": "freeze-leak",
+    "op": "Redeem",
+    "target": "MPB-B_FRZ_LEAK-00000012/after-freeze/partner-E",
+    "expectError": "code voided",
+    "actualError": "code voided",
+    "rejected": true
+  }
+]
