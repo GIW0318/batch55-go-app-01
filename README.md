@@ -3,6 +3,42 @@
 模块路径：`gsb/batch55-go-app-success-04`
 包名：`task`
 源文件：`success_expansion_eligibility.go`
+测试：`tests/test_success_expansion_eligibility_test.go`、`tests/test_success_expansion_eligibility_extra_test.go`
+
+## 续约复盘可引用口径
+
+**资格下限（三项同时满足，边界值包含）**
+
+| 资格指标 | 字段 | 下限 | 通过条件 |
+| --- | --- | --- | --- |
+| 用量 | `Usage` | `0.60`（60%） | `usage >= 0.60` |
+| 席位利用率 | `SeatUtilization` | `0.70`（70%） | `seatUtilization >= 0.70` |
+| 功能采用 | `FeatureAdoption` | `0.50`（50%） | `featureAdoption >= 0.50` |
+
+三项取值必须在 `[0, 1]`；账号或产品为空、数值越界或为 NaN/Inf 都会返回参数错误。只有三项全部达到下限，快照等级才是 `eligible`；`marginal` 与 `ineligible` 都不能生成建议，`CreateRecommendation` 分别返回 `ErrNotEligible` 或 `ErrNoEligibility`（从未评估时）。
+
+**十四天有效期**
+
+- 建议创建时记录 `CreatedAt`，并固定 `ExpiresAt = CreatedAt + 14 * 24h`，常量为 `RecommendationValidityDays = 14`。
+- 到期未接受建议可由 `ExpireDue(now)` 逐条扫描并置为 `expired`，返回本次实际处理的建议 ID 列表；已接受、已撤回或已过期记录不会重复处理。
+- `Accept` 遇到到期建议时返回 `ErrRecommendationExpired`，同时把建议状态置为 `expired` 并移出有效建议索引。
+- 有效期内接受会原子创建 `Quote`：报价保存 `ID`、`RecommendationID`、账号、产品、数量和接受时间；建议同时置为 `accepted` 并回填 `QuoteID`。
+
+**撤回与资格跌破边界**
+
+- `Withdraw(recommendationID, now)` 只允许把当前 `recommendable` 的未接受建议置为 `withdrawn`，记录 `WithdrawnAt` 并删除该账户产品的有效索引。
+- 对已接受建议调用 `Withdraw` 返回 `ErrAlreadyAccepted`；建议保持 `accepted`，已生成报价和 `QuoteFor` 结果不变。
+- 对已撤回、已过期等终态建议再次撤回返回 `ErrInvalidStatus`。
+- `ExpireEligibility(accountID, productID, ...)` 使用同一账户产品的最新资格读数判断；任一指标低于对应下限，就撤回该账户、该产品下所有当前仍为 `recommendable` 的建议，并返回实际撤回的 ID。
+- 资格跌破按“账户 + 产品”精确作用，不影响其他产品；已接受建议及其报价不受 `ExpireEligibility`、`Withdraw` 或 `ExpireDue` 影响。
+
+**快照与追溯链**
+
+- `Evaluate` 保存最近一次资格快照；`CreateRecommendation` 只使用最近一次 `eligible` 快照，并把三项值、等级和 `FrozenAt` 复制冻结到建议中。
+- 后续 `Evaluate` 或 `ExpireEligibility` 只更新最新快照，不会改写已生成建议的 `Recommendation.Snapshot`；`ExplainBasis(recommendationID)` 始终返回生成建议时冻结的资格值。
+- 追溯链路为：建议 ID → `RecommendationInfo` / `ExplainBasis` 的冻结快照；建议 ID → `Accept` 返回的 `Quote` 与 `Recommendation.QuoteID`；报价 → `Quote.RecommendationID`。
+- 每对 `(accountID, productID)` 同时最多一个 `recommendable` 建议，重复创建返回 `ErrRecommendationExists`；不同产品互不占用名额。存储层用互斥锁串行化状态变更，并发创建只有一个成功。
+- 资格跌破撤回后，旧建议和旧快照不会复活；必须重新调用 `Evaluate` 得到新的合格快照，才能调用 `CreateRecommendation` 生成新建议。
 
 ## 题面
 
